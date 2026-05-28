@@ -12,6 +12,8 @@
   let isRenderView = true;
   let renderedContainer = null;
   let sourceContainer = null;
+  let tocVisible = false;
+  let tocContainer = null;
 
   // 检查是否是Markdown文件
   const isMarkdownFile = () => {
@@ -126,6 +128,13 @@
     toolbar.className = 'markdown-reader-toolbar';
     toolbar.id = 'markdown-toolbar';
 
+    // 目录按钮
+    const tocBtn = document.createElement('button');
+    tocBtn.id = 'toc-btn';
+    tocBtn.textContent = '📑 目录';
+    tocBtn.title = '显示/隐藏目录';
+    tocBtn.addEventListener('click', toggleToc);
+
     // 源码按钮
     const viewSourceBtn = document.createElement('button');
     viewSourceBtn.id = 'view-source-btn';
@@ -133,8 +142,77 @@
     viewSourceBtn.title = '查看原始Markdown';
     viewSourceBtn.addEventListener('click', toggleView);
 
+    toolbar.appendChild(tocBtn);
     toolbar.appendChild(viewSourceBtn);
     return toolbar;
+  };
+
+  // 生成目录
+  const generateToc = () => {
+    const headings = renderedContainer.querySelectorAll('h1, h2, h3, h4, h5, h6');
+    if (headings.length === 0) {
+      return null;
+    }
+
+    const tocList = document.createElement('ul');
+    tocList.className = 'toc-list';
+
+    headings.forEach((heading, index) => {
+      // 确保标题有ID
+      if (!heading.id) {
+        heading.id = `heading-${index}`;
+      }
+
+      const li = document.createElement('li');
+      li.className = `toc-item toc-level-${heading.tagName.toLowerCase()}`;
+
+      const a = document.createElement('a');
+      a.href = `#${heading.id}`;
+      a.textContent = heading.textContent;
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        heading.scrollIntoView({ behavior: 'smooth' });
+        // 在移动端点击后隐藏目录
+        if (window.innerWidth < 768) {
+          toggleToc();
+        }
+      });
+
+      li.appendChild(a);
+      tocList.appendChild(li);
+    });
+
+    return tocList;
+  };
+
+  // 切换目录显示
+  const toggleToc = () => {
+    try {
+      if (!tocContainer) {
+        const tocList = generateToc();
+        if (!tocList) {
+          console.log('No headings found for TOC');
+          return;
+        }
+
+        tocContainer = document.createElement('div');
+        tocContainer.className = 'markdown-reader-toc';
+        tocContainer.id = 'markdown-toc';
+
+        const tocHeader = document.createElement('div');
+        tocHeader.className = 'toc-header';
+        tocHeader.textContent = '目录';
+        tocContainer.appendChild(tocHeader);
+
+        tocContainer.appendChild(tocList);
+        document.body.appendChild(tocContainer);
+      }
+
+      tocVisible = !tocVisible;
+      tocContainer.classList.toggle('toc-visible', tocVisible);
+    } catch (e) {
+      console.error('TOC toggle error:', e);
+    }
   };
 
   // 切换视图
