@@ -103,30 +103,105 @@
     return originalMarkdown;
   };
 
-  // 代码高亮（简单实现）
+  // 代码高亮（安全实现，使用DOM API避免XSS）
   const highlightCode = () => {
     const codeBlocks = document.querySelectorAll('pre code');
+    const keywords = ['function', 'const', 'let', 'var', 'if', 'else', 'for', 'while',
+      'return', 'class', 'import', 'export', 'from', 'async', 'await',
+      'try', 'catch', 'throw', 'new', 'this', 'true', 'false', 'null'];
+
     codeBlocks.forEach(block => {
-      // 简单的关键词高亮
-      const keywords = ['function', 'const', 'let', 'var', 'if', 'else', 'for', 'while', 
-                       'return', 'class', 'import', 'export', 'from', 'async', 'await',
-                       'try', 'catch', 'throw', 'new', 'this', 'true', 'false', 'null'];
-      
-      let content = block.innerHTML;
-      keywords.forEach(keyword => {
-        const regex = new RegExp(`\\b(${keyword})\\b`, 'g');
-        content = content.replace(regex, `<span style="color: #f92672; font-weight: 500;">$1</span>`);
-      });
-      
-      // 高亮字符串
-      content = content.replace(/"([^"]*)"/g, '<span style="color: #e6db74;">"$1"</span>');
-      content = content.replace(/'([^']*)'/g, "<span style=\"color: #e6db74;\">'$1'</span>");
-      
-      // 高亮注释
-      content = content.replace(/(\/\/.*)/g, '<span style="color: #75715e; font-style: italic;">$1</span>');
-      content = content.replace(/(\/\*[\s\S]*?\*\/)/g, '<span style="color: #75715e; font-style: italic;">$1</span>');
-      
-      block.innerHTML = content;
+      // 使用 textContent 获取原始文本，避免 XSS
+      const text = block.textContent;
+      const fragment = document.createDocumentFragment();
+      let lastIndex = 0;
+
+      // 创建高亮 span 的辅助函数
+      const createSpan = (text, className, style) => {
+        const span = document.createElement('span');
+        span.textContent = text;
+        if (className) span.className = className;
+        if (style) span.style.cssText = style;
+        return span;
+      };
+
+      // 构建高亮内容
+      const result = [];
+      let processed = text;
+
+      // 先处理多行注释
+      const multiLineCommentRegex = /(\/\*[\s\S]*?\*\/)/g;
+      // 单行注释
+      const singleLineCommentRegex = /(\/\/[^\n]*)/g;
+      // 字符串
+      const stringRegex = /("[^"]*"|'[^']*')/g;
+      // 关键字
+      const keywordRegex = new RegExp(`\\b(${keywords.join('|')})\\b`, 'g');
+
+      // 安全地高亮处理
+      const highlightText = (text) => {
+        // 按顺序处理：先注释，再字符串，最后关键字
+        const parts = [];
+        let temp = text;
+
+        // 创建占位符来保护已处理的部分
+        const protectedParts = [];
+        const protect = (content, style) => {
+          const index = protectedParts.length;
+          protectedParts.push({ content, style });
+          return `\x00${index}\x00`;
+        };
+
+        // 1. 保护多行注释
+        temp = temp.replace(multiLineCommentRegex, (match) =>
+          protect(match, 'color: #75715e; font-style: italic;')
+        );
+
+        // 2. 保护单行注释
+        temp = temp.replace(singleLineCommentRegex, (match) =>
+          protect(match, 'color: #75715e; font-style: italic;')
+        );
+
+        // 3. 保护字符串
+        temp = temp.replace(stringRegex, (match) =>
+          protect(match, 'color: #e6db74;')
+        );
+
+        // 4. 高亮关键字（在未被保护的部分）
+        temp = temp.replace(keywordRegex, (match) =>
+          protect(match, 'color: #f92672; font-weight: 500;')
+        );
+
+        // 重建内容
+        block.textContent = '';
+        let currentText = '';
+
+        const flushText = () => {
+          if (currentText) {
+            block.appendChild(document.createTextNode(currentText));
+            currentText = '';
+          }
+        };
+
+        for (let i = 0; i < temp.length; i++) {
+          if (temp[i] === '\x00') {
+            flushText();
+            let endIndex = temp.indexOf('\x00', i + 1);
+            if (endIndex !== -1) {
+              const index = parseInt(temp.slice(i + 1, endIndex));
+              const { content, style } = protectedParts[index];
+              const span = createSpan(content, null, style);
+              block.appendChild(span);
+              i = endIndex;
+            }
+          } else {
+            currentText += temp[i];
+          }
+        }
+        flushText();
+      };
+
+      highlightText(text);
     });
   };
 
