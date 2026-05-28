@@ -12,7 +12,10 @@
 | **黑白主题** | 自动跟随浏览器亮暗模式切换 |
 | **GFM支持** | 支持GitHub Flavored Markdown语法 |
 | **源码切换** | 一键查看原始Markdown源码 |
-| **代码高亮** | 内置简单的代码语法高亮 |
+| **代码高亮** | 使用highlight.js实现专业语法高亮，支持多种语言 |
+| **目录导航** | 自动生成文档目录，点击快速跳转 |
+| **HTML导出** | 导出渲染后的HTML文件，保留样式 |
+| **响应式设计** | 适配移动端和桌面端 |
 
 ---
 
@@ -32,7 +35,10 @@
 
 1. 在Chrome中打开本地 Markdown 文件（如 `README.md`）
 2. 扩展自动检测并渲染Markdown内容
-3. 点击右上角工具栏的 **📋 源码** 查看原始内容
+3. 使用工具栏按钮：
+   - **📑 目录** - 显示/隐藏文档目录
+   - **💾 导出** - 导出为HTML文件
+   - **📋 源码** - 查看原始Markdown内容
 4. 点击 **📄 渲染** 返回渲染视图
 
 ---
@@ -61,7 +67,7 @@
 | 链接 | `[文本](URL)` |
 | 图片 | `![描述](图片URL)` |
 | 强调 | `**粗体**` `*斜体*` |
-| 代码 | `行内代码` 或代码块 |
+| 代码 | `行内代码` 或代码块（带语法高亮） |
 | 引用 | `> 引用内容` |
 | 列表 | `- 无序` `1. 有序` |
 | 表格 | Markdown表格语法 |
@@ -81,11 +87,14 @@ MarkdownReader/
 │   └── markdown-renderer.js  # Markdown渲染
 ├── popup/
 │   ├── popup.html         # 弹窗界面
+│   ├── popup.css          # 弹窗样式
 │   └── popup.js           # 弹窗脚本
 ├── styles/
-│   └── theme.css          # 主题样式
+│   ├── theme.css          # 主题样式
+│   └── highlight.css      # 代码高亮样式
 ├── libs/
-│   └── marked.min.js      # Markdown解析库
+│   ├── marked.min.js      # Markdown解析库
+│   └── highlight.min.js   # 代码高亮库
 └── icons/
     ├── icon16.png
     ├── icon48.png
@@ -97,6 +106,7 @@ MarkdownReader/
 ## 技术栈
 
 - **Markdown解析**: [marked.js](https://github.com/markedjs/marked)
+- **代码高亮**: [highlight.js](https://highlightjs.org/)
 - **主题切换**: CSS `prefers-color-scheme` 媒体查询
 - **Chrome API**: Manifest V3
 
@@ -106,6 +116,7 @@ MarkdownReader/
 
 | 版本 | 日期 | 更新内容 |
 |------|------|---------|
+| 1.1.0 | 2026-05-28 | 添加目录导航、HTML导出、highlight.js代码高亮、响应式设计 |
 | 1.0.0 | 2026-05-28 | 首次发布 |
 
 ---
