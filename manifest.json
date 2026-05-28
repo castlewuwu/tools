@@ -29,8 +29,8 @@
   "content_scripts": [
     {
       "matches": ["file:///*.md", "file:///*.markdown"],
-      "js": ["libs/marked.min.js", "content/markdown-renderer.js"],
-      "css": ["styles/theme.css"],
+      "js": ["libs/marked.min.js", "libs/highlight.min.js", "content/markdown-renderer.js"],
+      "css": ["styles/theme.css", "styles/highlight.css"],
       "run_at": "document_end"
     }
   ],
