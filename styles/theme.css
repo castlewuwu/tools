@@ -253,9 +253,16 @@
   font-weight: 600;
 }
 
-.markdown-reader-body tr:nth-child(even) {
-  opacity: 0.05;
-  background-color: currentColor;
+@media (prefers-color-scheme: light) {
+  .markdown-reader-body tr:nth-child(even) {
+    background-color: #f9f9f9;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .markdown-reader-body tr:nth-child(even) {
+    background-color: #252538;
+  }
 }
 
 /* 分隔线样式 */
