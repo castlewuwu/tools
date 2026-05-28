@@ -28,38 +28,67 @@
     return document.body.innerText || document.body.textContent;
   };
 
-  // 渲染Markdown（带缓存）
+  // 显示错误信息
+  const showError = (message, error) => {
+    console.error('MarkdownReader Error:', message, error);
+    document.body.innerHTML = '';
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'markdown-reader-error';
+    errorDiv.style.cssText = 'padding: 40px; text-align: center; color: #d32f2f;';
+    errorDiv.innerHTML = `
+      <h2 style="margin-bottom: 16px;">渲染错误</h2>
+      <p style="margin-bottom: 8px;">${message}</p>
+      <p style="font-size: 12px; opacity: 0.7;">请检查Markdown文件格式是否正确</p>
+      <button onclick="location.reload()" style="margin-top: 16px; padding: 8px 16px; cursor: pointer;">
+        刷新页面
+      </button>
+    `;
+    document.body.appendChild(errorDiv);
+  };
+
+  // 渲染Markdown（带缓存和错误处理）
   const renderMarkdown = (markdown) => {
     if (renderedHtml) {
       return renderedHtml;
     }
 
-    // 配置 marked 使用 highlight.js
-    marked.setOptions({
-      breaks: true,
-      gfm: true,
-      headerIds: true,
-      mangle: false
-    });
+    try {
+      // 检查依赖
+      if (typeof marked === 'undefined') {
+        throw new Error('marked.js library not loaded');
+      }
 
-    // 配置 highlight.js
-    if (typeof hljs !== 'undefined') {
+      // 配置 marked 使用 highlight.js
       marked.setOptions({
-        highlight: function(code, lang) {
-          if (lang && hljs.getLanguage(lang)) {
+        breaks: true,
+        gfm: true,
+        headerIds: true,
+        mangle: false
+      });
+
+      // 配置 highlight.js
+      if (typeof hljs !== 'undefined') {
+        marked.setOptions({
+          highlight: function(code, lang) {
             try {
-              return hljs.highlight(code, { language: lang }).value;
+              if (lang && hljs.getLanguage(lang)) {
+                return hljs.highlight(code, { language: lang }).value;
+              }
+              return hljs.highlightAuto(code).value;
             } catch (e) {
-              console.error('Highlight error:', e);
+              console.warn('Highlight warning:', e.message);
+              return code;
             }
           }
-          return hljs.highlightAuto(code).value;
-        }
-      });
-    }
+        });
+      }
 
-    renderedHtml = marked.parse(markdown);
-    return renderedHtml;
+      renderedHtml = marked.parse(markdown);
+      return renderedHtml;
+    } catch (e) {
+      showError('Markdown解析失败', e);
+      throw e;
+    }
   };
 
   // 创建渲染视图容器
@@ -110,39 +139,41 @@
 
   // 切换视图
   const toggleView = () => {
-    const sourceBtn = document.getElementById('view-source-btn');
+    try {
+      const sourceBtn = document.getElementById('view-source-btn');
+      if (!sourceBtn || !renderedContainer || !sourceContainer) {
+        console.warn('View toggle failed: elements not found');
+        return;
+      }
 
-    if (isRenderView) {
-      // 切换到源码视图
-      renderedContainer.style.display = 'none';
-      sourceContainer.style.display = 'block';
-      sourceBtn.textContent = '📄 渲染';
-      sourceBtn.title = '返回渲染视图';
-      isRenderView = false;
-    } else {
-      // 切换到渲染视图
-      renderedContainer.style.display = 'block';
-      sourceContainer.style.display = 'none';
-      sourceBtn.textContent = '📋 源码';
-      sourceBtn.title = '查看原始Markdown';
-      isRenderView = true;
+      if (isRenderView) {
+        renderedContainer.style.display = 'none';
+        sourceContainer.style.display = 'block';
+        sourceBtn.textContent = '📄 渲染';
+        sourceBtn.title = '返回渲染视图';
+        isRenderView = false;
+      } else {
+        renderedContainer.style.display = 'block';
+        sourceContainer.style.display = 'none';
+        sourceBtn.textContent = '📋 源码';
+        sourceBtn.title = '查看原始Markdown';
+        isRenderView = true;
+      }
+    } catch (e) {
+      console.error('View toggle error:', e);
     }
   };
 
   // 初始化页面
   const initPage = () => {
-    // 清空原有内容
     document.body.innerHTML = '';
 
-    // 创建渲染容器
     renderedContainer = createRenderedContainer(renderedHtml);
     renderedContainer.style.display = 'block';
 
-    // 创建源码容器
     sourceContainer = createSourceContainer(originalMarkdown);
     sourceContainer.style.display = 'none';
 
-    // 添加到页面
     document.body.appendChild(renderedContainer);
     document.body.appendChild(sourceContainer);
     document.body.appendChild(createToolbar());
@@ -156,36 +187,40 @@
     });
   };
 
-  // 初始化
+  // 初始化（带错误处理）
   const init = () => {
-    if (!isMarkdownFile()) {
-      console.log('Not a Markdown file');
-      return;
+    try {
+      if (!isMarkdownFile()) {
+        console.log('Not a Markdown file');
+        return;
+      }
+
+      console.log('MarkdownReader: Rendering Markdown file...');
+
+      // 获取并保存原始内容
+      const pre = document.querySelector('pre');
+      if (pre) {
+        originalMarkdown = pre.textContent;
+      } else {
+        originalMarkdown = document.body.innerText;
+      }
+
+      if (!originalMarkdown) {
+        console.log('MarkdownReader: No content found');
+        return;
+      }
+
+      // 渲染Markdown（带缓存）
+      renderMarkdown(originalMarkdown);
+
+      // 初始化页面
+      initPage();
+      watchThemeChange();
+
+      console.log('MarkdownReader: Rendering complete');
+    } catch (e) {
+      showError('初始化失败', e);
     }
-
-    console.log('MarkdownReader: Rendering Markdown file...');
-
-    // 获取并保存原始内容
-    const pre = document.querySelector('pre');
-    if (pre) {
-      originalMarkdown = pre.textContent;
-    } else {
-      originalMarkdown = document.body.innerText;
-    }
-
-    if (!originalMarkdown) {
-      console.log('MarkdownReader: No content found');
-      return;
-    }
-
-    // 渲染Markdown（带缓存）
-    renderMarkdown(originalMarkdown);
-
-    // 初始化页面
-    initPage();
-    watchThemeChange();
-
-    console.log('MarkdownReader: Rendering complete');
   };
 
   // 等待DOM加载完成后执行
