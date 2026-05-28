@@ -135,6 +135,13 @@
     tocBtn.title = '显示/隐藏目录';
     tocBtn.addEventListener('click', toggleToc);
 
+    // 导出按钮
+    const exportBtn = document.createElement('button');
+    exportBtn.id = 'export-btn';
+    exportBtn.textContent = '💾 导出';
+    exportBtn.title = '导出为HTML';
+    exportBtn.addEventListener('click', exportHtml);
+
     // 源码按钮
     const viewSourceBtn = document.createElement('button');
     viewSourceBtn.id = 'view-source-btn';
@@ -143,8 +150,133 @@
     viewSourceBtn.addEventListener('click', toggleView);
 
     toolbar.appendChild(tocBtn);
+    toolbar.appendChild(exportBtn);
     toolbar.appendChild(viewSourceBtn);
     return toolbar;
+  };
+
+  // 导出HTML
+  const exportHtml = () => {
+    try {
+      // 获取文件名
+      const url = window.location.href;
+      const fileName = url.split('/').pop().replace(/\.(md|markdown)$/i, '') || 'document';
+
+      // 判断当前主题
+      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const themeStyle = isDark ? 'dark' : 'light';
+
+      // 构建完整的HTML文档
+      const htmlContent = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${fileName}</title>
+  <style>
+${getExportStyles(themeStyle)}
+  </style>
+</head>
+<body>
+  <div class="markdown-reader-container">
+    <div class="markdown-reader-body">
+${renderedHtml}
+    </div>
+  </div>
+</body>
+</html>`;
+
+      // 创建下载
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const downloadUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = `${fileName}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(downloadUrl);
+
+      console.log('MarkdownReader: HTML exported successfully');
+    } catch (e) {
+      console.error('Export error:', e);
+      alert('导出失败: ' + e.message);
+    }
+  };
+
+  // 获取导出样式
+  const getExportStyles = (theme) => {
+    const lightStyles = `
+    :root {
+      --bg: #ffffff;
+      --text: #333333;
+      --code-bg: #f5f5f5;
+      --code-text: #c7254e;
+      --link-color: #0066cc;
+      --border-color: #e0e0e0;
+    }`;
+
+    const darkStyles = `
+    :root {
+      --bg: #1a1a2e;
+      --text: #e0e0e0;
+      --code-bg: #2d2d44;
+      --code-text: #f92672;
+      --link-color: #6db3f2;
+      --border-color: #444;
+    }`;
+
+    const commonStyles = `
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.6;
+      margin: 0;
+      padding: 0;
+    }
+    .markdown-reader-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    .markdown-reader-body {
+      min-height: 100vh;
+    }
+    h1 { font-size: 2em; margin: 0.67em 0; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3em; }
+    h2 { font-size: 1.5em; margin: 0.83em 0; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3em; }
+    h3 { font-size: 1.17em; margin: 1em 0; }
+    h4 { font-size: 1em; margin: 1.33em 0; }
+    h5 { font-size: 0.83em; margin: 1.67em 0; }
+    h6 { font-size: 0.67em; margin: 2.33em 0; }
+    p { margin: 1em 0; }
+    a { color: var(--link-color); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { padding: 2px 6px; border-radius: 4px; background-color: var(--code-bg); color: var(--code-text); font-family: monospace; font-size: 0.9em; }
+    pre { padding: 16px; overflow: auto; border-radius: 6px; background-color: var(--code-bg); margin: 1em 0; }
+    pre code { padding: 0; background: transparent; font-size: 0.85em; line-height: 1.45; }
+    blockquote { padding: 10px 20px; margin: 1em 0; border-left: 4px solid var(--border-color); background-color: var(--code-bg); border-radius: 0 4px 4px 0; }
+    blockquote p { margin: 0; }
+    ul, ol { padding-left: 2em; margin: 1em 0; }
+    li { margin: 0.5em 0; }
+    table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+    th, td { border: 1px solid var(--border-color); padding: 8px 12px; text-align: left; }
+    th { font-weight: 600; background-color: var(--code-bg); }
+    hr { border: none; border-top: 1px solid var(--border-color); margin: 2em 0; }
+    img { max-width: 100%; height: auto; display: block; margin: 1em auto; border-radius: 4px; }
+    strong { font-weight: 600; }
+    em { font-style: italic; }
+    del { text-decoration: line-through; opacity: 0.6; }
+    .hljs-comment { color: #6a737d; font-style: italic; }
+    .hljs-keyword { color: #d73a49; }
+    .hljs-string { color: #032f62; }
+    .hljs-title { color: #6f42c1; }
+    .hljs-function { color: #6f42c1; }
+    .hljs-number { color: #005cc5; }
+    .hljs-built_in { color: #e36209; }
+    `;
+
+    return theme === 'dark' ? darkStyles + commonStyles : lightStyles + commonStyles;
   };
 
   // 生成目录
