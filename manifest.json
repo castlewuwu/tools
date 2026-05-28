@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "MarkdownReader",
+  "version": "1.0.0",
+  "description": "A Chrome extension to read Markdown files with automatic light/dark theme switching",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "file:///*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["file:///*.md", "file:///*.markdown"],
+      "js": ["libs/marked.min.js", "content/markdown-renderer.js"],
+      "css": ["styles/theme.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["styles/*", "libs/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
